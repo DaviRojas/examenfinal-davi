@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Listado de Descuentos</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 16px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    th { background: #f3f3f3; }
+    .badge { padding: 3px 8px; border-radius: 10px; font-size: 12px; display: inline-block; }
+    .ok { background: #e8f5e9; }
+    .off { background: #ffebee; }
+  </style>
+</head>
+<body>
+
+  <h2>Descuentos</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Descuento (%)</th>
+        <th>Estado</th>
+        <th>Observación</th>
+      </tr>
+    </thead>
+    <tbody id="tbody-descuentos">
+      <tr><td colspan="4">Cargando...</td></tr>
+    </tbody>
+  </table>
+
+  <script>
+    // Cambia esta URL por la de tu backend
+    const API_URL = "http://localhost:8081/api/vault/descuentos";
+
+    function estadoLabel(estado) {
+      // En tu JSON viene como string "1" / "0"
+      const isActivo = String(estado) === "1";
+      return isActivo
+        ? '<span class="badge ok">Activo</span>'
+        : '<span class="badge off">Inactivo</span>';
+    }
+
+    async function cargarDescuentos() {
+      const tbody = document.getElementById("tbody-descuentos");
+
+      try {
+        const resp = await fetch(API_URL, { headers: { "Accept": "application/json" } });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+
+        const data = await resp.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4">No hay descuentos</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.map(d => `
+          <tr>
+            <td>${d.idDescuento ?? ""}</td>
+            <td>${Number(d.descuento).toFixed(2)}</td>
+            <td>${estadoLabel(d.estado)}</td>
+            <td>${d.observacion ?? ""}</td>
+          </tr>
+        `).join("");
+
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4">Error al cargar: ${err.message}</td></tr>`;
+        console.error(err);
+      }
+    }
+
+    cargarDescuentos();
+  </script>
+
+</body>
+</html>
